@@ -86,6 +86,9 @@
         <div><b>Vegetation Coverage</b>: <span id="vegRatio">--</span></div>
         <div><b>Valid Stress Pixels</b>: <span id="validRatio">--</span></div>
         <div><b>Cloud Ratio</b>: <span id="cloudRatio">--</span></div>
+        <div class="chart-wrap chart-wrap-sm">
+          <canvas id="qualityChart"></canvas>
+        </div>
       </div>
 
       <!-- Advisory -->
@@ -103,6 +106,21 @@
 
     </div>
 
+
+
+    <!-- ================= FORECAST PROJECTION ================= -->
+    <div class="card">
+
+      <h2>Forecast Projection</h2>
+      <div class="small">
+        Predicted crop-stress trajectory from the current observation.
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="forecastChart"></canvas>
+      </div>
+
+    </div>
 
 
     <!-- ================= PIXEL INSPECTOR ================= -->
@@ -150,7 +168,9 @@
 
       <h2>Stress Trend</h2>
 
-      <canvas id="trendChart"></canvas>
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
 
     </div>
 

@@ -3,6 +3,8 @@ let drawnItems;
 let lastBBox = null;
 let lastAnalyzeResponse = null;
 let trendChartInstance = null;
+let forecastChartInstance = null;
+let qualityChartInstance = null;
 let hotspotLayer = null;
 
 const BANGALORE = [13.05, 77.60];
@@ -182,6 +184,9 @@ function updateResults(resp) {
     safeText("cloudRatio", "--");
   }
 
+  drawQualityChart(resp.quality);
+  drawForecastChart(curr, f);
+
   if (resp.cultivation_decision) {
     const d = resp.cultivation_decision;
 
@@ -226,6 +231,144 @@ function updateResults(resp) {
   }
 
   drawHotspots(resp.hotspots || []);
+}
+
+/* ===============================
+   FORECAST PROJECTION CHART
+================================= */
+function stressColor(value) {
+  if (value == null || Number.isNaN(value)) return "#64748b";
+  if (value < 0.3) return "#22c55e";
+  if (value < 0.6) return "#facc15";
+  return "#ef4444";
+}
+
+function drawForecastChart(current, forecast) {
+  const canvas = document.getElementById("forecastChart");
+  if (!canvas) return;
+
+  const f = forecast || {};
+  const points = [
+    { label: "Now", value: current },
+    { label: "+7 days", value: f.y_7 },
+    { label: "+14 days", value: f.y_14 }
+  ].filter((p) => p.value != null && !Number.isNaN(p.value));
+
+  if (forecastChartInstance) {
+    forecastChartInstance.destroy();
+    forecastChartInstance = null;
+  }
+
+  if (points.length === 0) return;
+
+  const labels = points.map((p) => p.label);
+  const values = points.map((p) => Number(p.value));
+
+  forecastChartInstance = new Chart(canvas, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Predicted Stress",
+          data: values,
+          borderColor: "#38bdf8",
+          backgroundColor: "rgba(56, 189, 248, 0.12)",
+          pointBackgroundColor: values.map(stressColor),
+          pointBorderColor: values.map(stressColor),
+          pointRadius: 6,
+          pointHoverRadius: 7,
+          tension: 0.3,
+          fill: true
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `Stress: ${ctx.parsed.y.toFixed(3)} (${Math.round(ctx.parsed.y * 100)}%)`
+          }
+        }
+      },
+      scales: {
+        y: {
+          min: 0,
+          max: 1,
+          ticks: { color: "#94a3b8" },
+          grid: { color: "rgba(148, 163, 184, 0.12)" }
+        },
+        x: {
+          ticks: { color: "#94a3b8" },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+}
+
+/* ===============================
+   DATA QUALITY CHART
+================================= */
+function drawQualityChart(quality) {
+  const canvas = document.getElementById("qualityChart");
+  if (!canvas) return;
+
+  if (qualityChartInstance) {
+    qualityChartInstance.destroy();
+    qualityChartInstance = null;
+  }
+
+  if (!quality) return;
+
+  const values = [
+    (quality.veg_ratio ?? 0) * 100,
+    (quality.valid_stress_ratio ?? 0) * 100,
+    (quality.cloud_ratio ?? 0) * 100
+  ];
+
+  qualityChartInstance = new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels: ["Vegetation", "Valid Pixels", "Cloud"],
+      datasets: [
+        {
+          data: values,
+          backgroundColor: ["#22c55e", "#38bdf8", "#94a3b8"],
+          borderRadius: 6,
+          maxBarThickness: 42
+        }
+      ]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.parsed.x.toFixed(1)}%`
+          }
+        }
+      },
+      scales: {
+        x: {
+          min: 0,
+          max: 100,
+          ticks: { color: "#94a3b8", callback: (v) => v + "%" },
+          grid: { color: "rgba(148, 163, 184, 0.12)" }
+        },
+        y: {
+          ticks: { color: "#94a3b8" },
+          grid: { display: false }
+        }
+      }
+    }
+  });
 }
 
 /* ===============================
